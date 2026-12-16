@@ -121,7 +121,11 @@ import {
   signOut,
 } from '@filipfrlic/expo-google-signin';
 
-configure({ webClientId: 'YOUR_WEB_CLIENT_ID.apps.googleusercontent.com' });
+configure({
+  webClientId: 'YOUR_WEB_CLIENT_ID.apps.googleusercontent.com',
+  // Required on iOS unless a GoogleService-Info.plist is bundled.
+  iosClientId: 'YOUR_IOS_CLIENT_ID.apps.googleusercontent.com',
+});
 
 const { idToken, user } = await signIn();
 
@@ -235,8 +239,13 @@ profile.
 getCurrentUser(): Promise<SignInResult | null>
 ```
 
-Restores an existing session without showing UI. Resolves `null` when there is
-none.
+Restores an existing session. Resolves `null` when there is none.
+
+On iOS and web this never shows UI. On Android it asks Credential Manager for
+accounts that have already signed in to the app, with auto-select enabled:
+that is silent when exactly one such account is eligible, but Credential
+Manager may show its account sheet otherwise (for example with two previously
+authorized accounts, or after a sign-out). It never offers a new account.
 
 **Returns** [`SignInResult`](#types) or `null`.
 
@@ -535,7 +544,8 @@ returned.
 - **Android** pins the request to the signed-in account and, when the result
   reports which account granted, rejects with `ERR_NO_CREDENTIAL` on a
   mismatch. The pin is held in memory, so after a process restart
-  `authorize()` recovers the account silently from Credential Manager and
+  `authorize()` recovers the account from Credential Manager (usually without
+  UI; see [`getCurrentUser`](#getcurrentuser) for when a sheet can appear) and
   rejects with `ERR_NO_CREDENTIAL` if it cannot. Calling `signIn()` or
   `getCurrentUser()` first makes that path moot.
 
