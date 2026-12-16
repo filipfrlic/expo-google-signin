@@ -29,7 +29,12 @@ public class ExpoGoogleSigninModule: Module {
 
         Function("configure") { (options: ConfigureOptions) in
             let resolvedIosClientId = options.iosClientId ?? Self.readClientIdFromPlist()
-            guard let iosId = resolvedIosClientId else { return }
+            guard let iosId = resolvedIosClientId else {
+                // Not thrown: an app may call configure() on every platform and
+                // only sign in on some. Sign-in itself rejects ERR_NOT_CONFIGURED.
+                log.warn("expo-google-signin: no iOS client ID — pass iosClientId to configure() or bundle GoogleService-Info.plist. Sign-in calls will reject with ERR_NOT_CONFIGURED.")
+                return
+            }
             let config = GIDConfiguration(
                 clientID: iosId,
                 serverClientID: options.webClientId,
@@ -137,29 +142,35 @@ public class ExpoGoogleSigninModule: Module {
         }
 
         AsyncFunction("getCurrentUser") { (promise: Promise) in
-            guard GIDSignIn.sharedInstance.configuration != nil else {
-                return promise.reject(Err.notConfigured, "configure() not called or iosClientId unresolved")
-            }
-            GIDSignIn.sharedInstance.restorePreviousSignIn { user, error in
-                if let error = error as NSError? {
-                    if error.code == GIDSignInError.hasNoAuthInKeychain.rawValue {
+            // On main, like signIn and authorize: configure() assigns the
+            // configuration with DispatchQueue.main.async, so reading it from the
+            // module queue could run first and reject a correctly configured app.
+            // The main queue is FIFO, which orders this after that assignment.
+            DispatchQueue.main.async {
+                guard GIDSignIn.sharedInstance.configuration != nil else {
+                    return promise.reject(Err.notConfigured, "configure() not called or iosClientId unresolved")
+                }
+                GIDSignIn.sharedInstance.restorePreviousSignIn { user, error in
+                    if let error = error as NSError? {
+                        if error.code == GIDSignInError.hasNoAuthInKeychain.rawValue {
+                            return promise.resolve(nil)
+                        }
+                        return promise.reject(Err.unknown, error.localizedDescription)
+                    }
+                    guard let user,
+                          let idToken = user.idToken?.tokenString,
+                          let userId = user.userID,
+                          let email = user.profile?.email else {
                         return promise.resolve(nil)
                     }
-                    return promise.reject(Err.unknown, error.localizedDescription)
+                    // restorePreviousSignIn replays the keychain and does not re-apply
+                    // the hostedDomain filter that signIn() was subject to, so a session
+                    // predating the setting would otherwise come back through here.
+                    guard Self.passesHostedDomain(user) else {
+                        return promise.resolve(nil)
+                    }
+                    promise.resolve(Self.buildResult(idToken: idToken, userId: userId, email: email, user: user))
                 }
-                guard let user,
-                      let idToken = user.idToken?.tokenString,
-                      let userId = user.userID,
-                      let email = user.profile?.email else {
-                    return promise.resolve(nil)
-                }
-                // restorePreviousSignIn replays the keychain and does not re-apply
-                // the hostedDomain filter that signIn() was subject to, so a session
-                // predating the setting would otherwise come back through here.
-                guard Self.passesHostedDomain(user) else {
-                    return promise.resolve(nil)
-                }
-                promise.resolve(Self.buildResult(idToken: idToken, userId: userId, email: email, user: user))
             }
         }
     }

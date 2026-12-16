@@ -40,6 +40,7 @@ type Google = {
         }
       ) => void;
       disableAutoSelect: () => void;
+      cancel?: () => void;
     };
     oauth2: OAuth2Namespace;
   };
@@ -145,33 +146,60 @@ const signIn = async (options: SignInOptions): Promise<SignInResult> => {
   const { google, config } = await requireGis();
   return new Promise<SignInResult>((resolve, reject) => {
     let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Every exit goes through here, so the timer never outlives the call and a
+    // late credential, moment or supersession can't settle it twice.
+    const settle = (finish: () => void) => {
+      if (settled) return;
+      settled = true;
+      if (timer !== undefined) clearTimeout(timer);
+      finish();
+    };
     initializeGis(
       google,
       config,
       options.nonce,
-      (credential) => {
-        if (settled) return;
-        settled = true;
-        const outcome = resolveCredential(credential, config);
-        if (outcome.ok) {
-          resolve(outcome.result);
-        } else {
-          reject(outcome.error);
-        }
-      },
-      () => {
-        if (settled) return;
-        settled = true;
-        reject(new GoogleSigninError('ERR_UNKNOWN', `sign-in ${SUPERSEDED}`));
-      }
+      (credential) =>
+        settle(() => {
+          const outcome = resolveCredential(credential, config);
+          if (outcome.ok) {
+            resolve(outcome.result);
+          } else {
+            reject(outcome.error);
+          }
+        }),
+      () => settle(() => reject(new GoogleSigninError('ERR_UNKNOWN', `sign-in ${SUPERSEDED}`)))
     );
     google.accounts.id.prompt((notification) => {
-      if (settled) return;
       const code = mapMomentToCode(notification);
       if (!code) return;
-      settled = true;
-      reject(new GoogleSigninError(code, notification.getDismissedReason?.() ?? 'sign-in not completed'));
+      settle(() =>
+        reject(
+          new GoogleSigninError(code, notification.getDismissedReason?.() ?? 'sign-in not completed')
+        )
+      );
     });
+    // Under FedCM the browser can decline to show the prompt (cooldown after a
+    // dismissal, third-party sign-in disabled, unsupported browser) without
+    // telling the page, so nothing above ever fires. An opt-in deadline is the
+    // only way out; there is no default because a visible prompt may
+    // legitimately sit unanswered for a long time.
+    const timeoutMs = options.timeoutMs;
+    if (typeof timeoutMs === 'number' && timeoutMs > 0) {
+      timer = setTimeout(
+        () =>
+          settle(() => {
+            google.accounts.id.cancel?.();
+            reject(
+              new GoogleSigninError(
+                'ERR_TIMEOUT',
+                `sign-in did not complete within ${timeoutMs} ms — the Google prompt was not shown or not answered`
+              )
+            );
+          }),
+        timeoutMs
+      );
+    }
   });
 };
 
