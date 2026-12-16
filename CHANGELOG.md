@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-16
+
 ### Fixed
 
 - iOS: `pod install` no longer fails in a default Expo app with "The following
@@ -27,6 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the `*` peer ranges can no longer float the test environment to a React Native
   that `jest-expo` doesn't support, and the non-breaking `npm audit fix` updates
   are applied. Nothing that ships in the package changed.
+- Docs: the README is restructured (requirements, platform support table,
+  per-function API reference, per-platform error table) and corrected against the
+  source, including what `getCurrentUser()` checks on each platform and which
+  platforms emit each error code.
 - Repo: shared Claude Code configuration (`.claude/settings.json`, a path-scoped
   rule for native code, a `/release` skill) is committed; `AGENTS.md` is now the
   single instruction file and `CLAUDE.md` imports it.
@@ -239,7 +245,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   like Supabase, and `hostedDomain` restriction on native.
 - New architecture support.
 
-[Unreleased]: https://github.com/filipfrlic/expo-google-signin/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/filipfrlic/expo-google-signin/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/filipfrlic/expo-google-signin/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/filipfrlic/expo-google-signin/compare/v0.5.0...v0.5.1
 [#1]: https://github.com/filipfrlic/expo-google-signin/pull/1
 [0.5.0]: https://github.com/filipfrlic/expo-google-signin/compare/v0.4.0...v0.5.0
