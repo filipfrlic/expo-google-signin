@@ -56,7 +56,7 @@
     "@types/react": "~19.2.10",
     "expo": "^55.0.0",
     "expo-modules-core": "*",
-    "jest": "^29.7.0",
+    "jest": "^30.5.2",
     "jest-expo": "^55.0.11",
     "react": "19.2.6",
     "react-native": "0.84.1",
