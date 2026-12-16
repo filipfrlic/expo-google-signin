@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- iOS: `pod install` no longer fails in a default Expo app with "The following
+  Swift pods cannot yet be integrated as static libraries: AppCheckCore depends
+  upon GoogleUtilities and RecaptchaInterop". The config plugin now declares both
+  pods with `:modular_headers => true` in the Podfile. Apps that worked around
+  this with `ios.useFrameworks` need no change. Takes effect on the next prebuild.
+
+### Changed
+
+- CI: GitHub Actions are pinned to full commit SHAs, the publish job pins its npm
+  version and runs the typecheck before publishing, and Dependabot keeps npm and
+  action versions current.
+- CI: a `Native build` workflow compiles the Android and iOS sources inside a
+  throwaway Expo app, installed from the packed tarball, on pull requests that
+  touch native code.
+- Dev dependencies: `react-native` and `react` are pinned as dev dependencies so
+  the `*` peer ranges can no longer float the test environment to a React Native
+  that `jest-expo` doesn't support, and the non-breaking `npm audit fix` updates
+  are applied. Nothing that ships in the package changed.
+- Repo: shared Claude Code configuration (`.claude/settings.json`, a path-scoped
+  rule for native code, a `/release` skill) is committed; `AGENTS.md` is now the
+  single instruction file and `CLAUDE.md` imports it.
+
 ## [0.5.1] - 2026-09-08
 
 ### Fixed

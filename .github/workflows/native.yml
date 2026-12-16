@@ -1,0 +1,110 @@
+name: Native build
+
+# Compiles the Android and iOS sources inside a throwaway Expo app, installed
+# from the packed tarball. Proves the native code builds and that the tarball
+# ships everything autolinking needs. It does not prove sign-in works.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'ios/**'
+      - 'plugin/**'
+      - 'expo-module.config.json'
+      - 'app.plugin.js'
+      - 'package.json'
+      - '.github/workflows/native.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  EXPO_SDK: '55'
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            os: ubuntu-latest
+          - platform: ios
+            os: macos-latest
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      # Expo SDK 55's Gradle toolchain does not run on the newer JDK that is the
+      # runner default.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - run: npm ci
+
+      - name: Pack the library
+        run: |
+          npm pack
+          mv filipfrlic-expo-google-signin-*.tgz "$RUNNER_TEMP/lib.tgz"
+
+      - name: Create a host app
+        working-directory: ${{ runner.temp }}
+        run: |
+          # Pinned to the Expo SDK this repo develops against (see `expo` in
+          # package.json). Bump the two together, deliberately.
+          npx --yes create-expo-app@latest nativecheck --template "blank-typescript@sdk-${EXPO_SDK}"
+          cd nativecheck
+          npm install "$RUNNER_TEMP/lib.tgz"
+          node -e '
+            const fs = require("fs");
+            const cfg = JSON.parse(fs.readFileSync("app.json", "utf8"));
+            cfg.expo.android = { ...cfg.expo.android, package: "com.example.nativecheck" };
+            cfg.expo.ios = { ...cfg.expo.ios, bundleIdentifier: "com.example.nativecheck" };
+            cfg.expo.plugins = [
+              ...(cfg.expo.plugins ?? []),
+              ["@filipfrlic/expo-google-signin", { iosUrlScheme: "com.googleusercontent.apps.000000000000-ci" }],
+            ];
+            fs.writeFileSync("app.json", JSON.stringify(cfg, null, 2));
+          '
+
+      - name: Build Android
+        if: matrix.platform == 'android'
+        working-directory: ${{ runner.temp }}/nativecheck
+        run: |
+          npx expo prebuild --platform android
+          cd android
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Build iOS
+        if: matrix.platform == 'ios'
+        working-directory: ${{ runner.temp }}/nativecheck
+        run: |
+          npx expo prebuild --platform ios
+          grep -q 'com.googleusercontent.apps.000000000000-ci' ios/nativecheck/Info.plist
+          xcodebuild \
+            -workspace ios/nativecheck.xcworkspace \
+            -scheme nativecheck \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
