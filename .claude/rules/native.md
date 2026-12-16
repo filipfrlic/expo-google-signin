@@ -19,8 +19,10 @@ paths:
   Keep the `OnActivityResult` handler and the `pendingAuthorize` field in step.
 - Every native error must reach JS with a code that exists in the `ErrorCode` union
   (`src/types.ts`) and `KNOWN_CODES` (`src/errors.ts`).
-- The config plugin (`plugin/src/withGoogleSignin.ts`) only adds the reversed iOS
-  client ID to `CFBundleURLTypes`. Plugin changes need a prebuild / native rebuild to
+- The config plugin (`plugin/src/withGoogleSignin.ts`) adds the reversed iOS
+  client ID to `CFBundleURLTypes` and declares `GoogleUtilities` and
+  `RecaptchaInterop` with modular headers in the Podfile (`plugin/src/podfile.ts`);
+  without that, `pod install` fails on `AppCheckCore` in a default Expo app. Plugin changes need a prebuild / native rebuild to
   take effect; a JS reload won't pick them up. Run `npm run build:plugin` after
   editing it.
 - `android/build.gradle`'s `version` is written by `scripts/sync-gradle-version.js`

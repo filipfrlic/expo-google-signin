@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- iOS: `pod install` no longer fails in a default Expo app with "The following
+  Swift pods cannot yet be integrated as static libraries: AppCheckCore depends
+  upon GoogleUtilities and RecaptchaInterop". The config plugin now declares both
+  pods with `:modular_headers => true` in the Podfile. Apps that worked around
+  this with `ios.useFrameworks` need no change. Takes effect on the next prebuild.
+
 ### Changed
 
 - CI: GitHub Actions are pinned to full commit SHAs, the publish job pins its npm
