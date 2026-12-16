@@ -205,6 +205,7 @@ profile.
 | Option | Type | Required | Description |
 |---|---|---|---|
 | `nonce` | `string` | No | Passed to Google and embedded in the ID token's `nonce` claim. See [Nonces](#nonces-supabase-and-similar-backends). |
+| `timeoutMs` | `number` | No | Web only; ignored on Android and iOS. Reject with `ERR_TIMEOUT` if sign-in has not completed after this many milliseconds. No default. The timer also covers a visible prompt sitting unanswered, so use a generous value (30 000 or more). |
 
 **Returns** [`SignInResult`](#types).
 
@@ -217,6 +218,7 @@ profile.
 | `ERR_NO_CREDENTIAL` | Android: Credential Manager had no Google credential to offer. Web: the returned token is outside `hostedDomain` or already expired |
 | `ERR_PLAY_SERVICES_UNAVAILABLE` | Android: Google Play Services is missing or unusable |
 | `ERR_NETWORK` | iOS: a network error. Web: the GIS script failed to load |
+| `ERR_TIMEOUT` | Web: `timeoutMs` was set and elapsed before sign-in completed |
 | `ERR_UNKNOWN` | Anything else, including a web `signIn` displaced by another GIS call |
 
 **Platform notes**
@@ -229,7 +231,8 @@ profile.
   off. The promise settles when GIS delivers a credential, reports a dismissal,
   or another GIS call takes over. If the browser never shows the prompt — no
   Google session, no FedCM support, an unregistered origin — the package gets
-  no signal, so do not rely on a rejection. Use
+  no signal and the promise stays pending. Pass `timeoutMs` to get an
+  `ERR_TIMEOUT` rejection instead, and use
   [`renderGoogleSignInButton`](#web-rendered-sign-in-button) as the primary or
   fallback UI. A successful result is cached in `sessionStorage`.
 
@@ -373,6 +376,7 @@ type ErrorCode =
   | 'ERR_PLAY_SERVICES_UNAVAILABLE'
   | 'ERR_NETWORK'
   | 'ERR_NOT_CONFIGURED'
+  | 'ERR_TIMEOUT'
   | 'ERR_UNKNOWN';
 ```
 
@@ -596,6 +600,7 @@ logs and is not stable.
 | `ERR_PLAY_SERVICES_UNAVAILABLE` | Google Play Services is missing or unusable | Yes | No | No |
 | `ERR_NETWORK` | iOS: a network error from the SDK. Web: the GIS script failed to load, or the `authorize()` popup was blocked | No | Yes | Yes |
 | `ERR_NOT_CONFIGURED` | `configure()` was not called, was called without `webClientId`, or (iOS) no iOS client ID could be resolved | Yes | Yes | Yes |
+| `ERR_TIMEOUT` | `signIn({ timeoutMs })` did not complete in time | No | No | Yes |
 | `ERR_UNKNOWN` | Anything else, including: empty `scopes`, `renderGoogleSignInButton` on native, a web sign-in displaced by another GIS call, no foreground activity or view controller | Yes | Yes | Yes |
 
 An error with an unrecognized code is reported as `ERR_UNKNOWN`.

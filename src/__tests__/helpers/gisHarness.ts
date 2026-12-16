@@ -17,6 +17,7 @@ export const initializeFn = jest.fn();
 export const promptFn = jest.fn();
 export const renderButtonFn = jest.fn();
 export const disableAutoSelectFn = jest.fn();
+export const cancelFn = jest.fn();
 
 // google.accounts.oauth2 — the access-token namespace, separate from accounts.id.
 export const initTokenClientFn = jest.fn();
@@ -36,6 +37,7 @@ function installGisGlobal() {
         prompt: promptFn,
         renderButton: renderButtonFn,
         disableAutoSelect: disableAutoSelectFn,
+        cancel: cancelFn,
       },
       oauth2: {
         initTokenClient: initTokenClientFn,
@@ -52,6 +54,7 @@ export function setupGisHarness() {
     promptFn.mockReset();
     renderButtonFn.mockReset();
     disableAutoSelectFn.mockReset();
+    cancelFn.mockReset();
     initTokenClientFn.mockReset();
     requestAccessTokenFn.mockReset();
     // initTokenClient returns the client whose requestAccessToken starts the flow.
@@ -95,7 +98,10 @@ type WebModule = {
     iosClientId?: string;
     hostedDomain?: string;
   }) => void;
-  signIn: (opts: { nonce?: string }) => Promise<{ idToken: string; user: unknown }>;
+  signIn: (opts: {
+    nonce?: string;
+    timeoutMs?: number;
+  }) => Promise<{ idToken: string; user: unknown }>;
   signOut: () => Promise<void>;
   getCurrentUser: () => Promise<{ idToken: string; user: unknown } | null>;
   authorize: (opts: { scopes: string[] }) => Promise<{

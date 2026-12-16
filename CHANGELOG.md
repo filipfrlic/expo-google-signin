@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Web: `signIn({ timeoutMs })`. Under FedCM a browser can decline to show the
+  Google prompt without telling the page, which left `signIn()` pending forever.
+  With `timeoutMs` set, it rejects with the new `ERR_TIMEOUT` code after that
+  many milliseconds and cancels the prompt, so an app can fall back to the
+  rendered button. Opt-in, with no default; ignored on Android and iOS.
+- `ERR_TIMEOUT` joins the `ErrorCode` union. A `switch` over `error.code` that
+  TypeScript checks for exhaustiveness needs a new case.
+
+### Fixed
+
+- iOS: `getCurrentUser()` called right after `configure()` could reject with
+  `ERR_NOT_CONFIGURED`. `configure()` assigns the SDK configuration on the main
+  queue, and `getCurrentUser()` read it from another one; it now runs on the
+  main queue like `signIn()` and `authorize()`.
+
+### Changed
+
+- iOS: `configure()` logs a warning when no iOS client ID can be resolved,
+  instead of doing nothing until a later call rejects with `ERR_NOT_CONFIGURED`.
+- Docs: corrected the `ErrorCode`, `AuthorizationResult` and `onError` comments in
+  `src/types.ts` (Android does not emit `ERR_NETWORK`), and the package
+  description now mentions web.
+- CI: Dependabot no longer proposes Expo SDK major upgrades (`expo`, `jest-expo`,
+  `expo-modules-core`) on their own; they move together with the SDK pin in the
+  `Native build` workflow.
+
 ## [0.5.2] - 2026-12-16
 
 ### Fixed

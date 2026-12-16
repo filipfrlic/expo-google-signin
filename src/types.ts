@@ -71,7 +71,20 @@ export type SignInOptions = {
    * resulting ID token's `nonce` claim. Required by some backends (e.g. Supabase).
    * Behaves identically on all platforms.
    */
-  nonce?: string;
+  nonce?: string;  /**
+   * Web only; ignored on iOS and Android, whose native sign-in UI always
+   * settles. Reject with `ERR_TIMEOUT` if sign-in has not completed after this
+   * many milliseconds.
+   *
+   * Under FedCM a browser can decline to show the Google prompt without
+   * telling the page (a cooldown after an earlier dismissal, third-party
+   * sign-in disabled in browser settings, an unsupported browser), and
+   * `signIn()` then never settles on its own. Set this to get control back and
+   * fall back to {@link SignInButtonOptions | the rendered button}. There is no
+   * default: the timer also covers the time a visible prompt sits unanswered,
+   * so pick a value generous enough for a real user (30 000 or more).
+   */
+  timeoutMs?: number;
 };
 
 export type AuthorizeOptions = {
@@ -83,7 +96,7 @@ export type AuthorizeOptions = {
 };
 
 /**
- * The result of {@link AuthorizeOptions}.
+ * The result of `authorize()`.
  *
  * **Which account granted this token is only guaranteed on iOS and Android.**
  * There, consent is pinned to the account that signed in — iOS operates on the
@@ -126,7 +139,11 @@ export type AuthorizationResult = {
 export type SignInButtonOptions = {
   /** Required. Fires with `{ idToken, user }` when the user signs in successfully. */
   onSuccess: (result: SignInResult) => void;
-  /** Optional. Fires on decode failure, hostedDomain mismatch, or script load failure. */
+  /**
+   * Optional. Fires on script load failure (`ERR_NETWORK`), a token that is
+   * expired or outside `hostedDomain` (`ERR_NO_CREDENTIAL`), and an undecodable
+   * token or displacement by another GIS call (`ERR_UNKNOWN`).
+   */
   onError?: (error: import('./errors').GoogleSigninError) => void;
   /** Hashed nonce; same semantics as {@link SignInOptions.nonce}. */
   nonce?: string;
@@ -150,7 +167,11 @@ export type SignInButtonOptions = {
  *
  * Platform notes:
  * - `ERR_PLAY_SERVICES_UNAVAILABLE` is Android-only; never emitted on iOS or web.
- * - `ERR_NETWORK` also covers GIS script load failures on web.
+ * - `ERR_NETWORK` is emitted on iOS and web (where it also covers GIS script
+ *   load failures and a blocked popup). Android does not emit it: Credential
+ *   Manager and `AuthorizationClient` don't report network failures
+ *   distinctly, so they surface as `ERR_UNKNOWN` there.
+ * - `ERR_TIMEOUT` is web-only, and only when `signIn({ timeoutMs })` is used.
  * - All other codes can be emitted on every platform.
  */
 export type ErrorCode =
@@ -159,4 +180,5 @@ export type ErrorCode =
   | 'ERR_PLAY_SERVICES_UNAVAILABLE'
   | 'ERR_NETWORK'
   | 'ERR_NOT_CONFIGURED'
+  | 'ERR_TIMEOUT'
   | 'ERR_UNKNOWN';

@@ -1,7 +1,7 @@
 {
   "name": "@filipfrlic/expo-google-signin",
   "version": "0.5.2",
-  "description": "Native Google Sign-In for Expo via Android Credential Manager and iOS GoogleSignIn SDK. Free, focused, new-architecture-ready.",
+  "description": "Google Sign-In for Expo: Android Credential Manager, the iOS GoogleSignIn SDK, and Google Identity Services on web. Free, focused, new-architecture-ready.",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "scripts": {

@@ -6,6 +6,7 @@ const KNOWN_CODES = [
   'ERR_PLAY_SERVICES_UNAVAILABLE',
   'ERR_NETWORK',
   'ERR_NOT_CONFIGURED',
+  'ERR_TIMEOUT',
   'ERR_UNKNOWN',
 ] as const satisfies ReadonlyArray<ErrorCode>;
 
