@@ -58,6 +58,8 @@
     "expo-modules-core": "*",
     "jest": "^29.7.0",
     "jest-expo": "^55.0.11",
+    "react": "19.2.6",
+    "react-native": "0.84.1",
     "typescript": "~5.9.2"
   }
 }
