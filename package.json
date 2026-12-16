@@ -54,7 +54,7 @@
     "@expo/config-plugins": "^9.0.0",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.2.10",
-    "expo": "^55.0.0",
+    "expo": "^58.1.3",
     "expo-modules-core": "*",
     "jest": "^29.7.0",
     "jest-expo": "^55.0.11",
